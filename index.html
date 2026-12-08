@@ -969,18 +969,37 @@
 📊 நிலை: ${statusText}
 ✏️ குறிப்பு: ${note || '-'}
 🕒 கடைசி புதுப்பிப்பு: ${getCurrentDateTime()}
-⏰ வேலை நேரம்: காலை 9.00 - மாலை 6.00
+⏰ வேலை நேரம்: காலை 8.00 - இரவு 8.00
 
 உங்களின் சேவையின் தற்போதைய நிலை அறிய
-https://dhasscsc.github.io/Work_Status/`;
+https://dhasscsc.github.io/Cus_Status/`;
         if(docUrl) {
             message += `
 📎 ஆவணம்: ${docUrl}`;
         }
         
-        let cleanPhone = phone.toString().replace(/\D/g, '');
-        if(!cleanPhone.startsWith('91') && cleanPhone.length === 10) cleanPhone = '91' + cleanPhone;
-        window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`, '_blank');
+        // செல் புலத்தில் ஒன்றுக்கு மேற்பட்ட எண் இருந்தால் (காற்புள்ளி / இடைவெளி / சாய்வுக்கோடு எதுவாயினும்) தனித்தனியாகப் பிரி
+        const found = (String(phone).match(/(?:(?:\+?91|0)[\s-]*)?[6-9]\d{4}[\s-]*\d{5}/g) || [])
+            .map(function (n) { return '91' + n.replace(/\D/g, '').slice(-10); });
+        let numbers = found.filter(function (n, i) { return found.indexOf(n) === i; });
+        if (numbers.length === 0) {
+            let cleanPhone = phone.toString().replace(/\D/g, '');
+            if(!cleanPhone.startsWith('91') && cleanPhone.length === 10) cleanPhone = '91' + cleanPhone;
+            numbers = [cleanPhone];
+        }
+        let targets = numbers;
+        if (numbers.length > 1) {
+            const list = numbers.map(function (n, i) { return (i + 1) + ') ' + n.slice(2); }).join('\n');
+            const ans = prompt('இந்தப் பதிவில் ' + numbers.length + ' எண்கள் உள்ளன:\n' + list + '\n\nஎந்த எண்ணுக்கு அனுப்ப வேண்டும்? (எண்ணை உள்ளிடவும்; 0 = அனைத்திற்கும்)', '1');
+            if (ans === null) return;
+            const k = parseInt(ans, 10);
+            if (k === 0) targets = numbers;
+            else if (k >= 1 && k <= numbers.length) targets = [numbers[k - 1]];
+            else return;
+        }
+        targets.forEach(function (num, i) {
+            setTimeout(function () { window.open(`https://wa.me/${num}?text=${encodeURIComponent(message)}`, '_blank'); }, i * 400);
+        });
     }
     
     /* ---------- Completed-work document upload (Google Drive via Apps Script) ---------- */
